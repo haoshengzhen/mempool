@@ -145,6 +145,25 @@ for (let i = 187; i <= 255; i++) {
 
 export { opcodes };
 
+function popScriptNumberOperand(ops: string[]): number | undefined {
+  const token = ops.pop();
+  if (!token) {
+    return;
+  }
+
+  if (token === 'OP_0') {
+    return 0;
+  }
+
+  const match = token.match(/^OP_(?:PUSHNUM_)?([1-9]|1[0-6])$/);
+  if (!match) {
+    return;
+  }
+
+  const value = parseInt(match[1], 10);
+  return value <= 16 ? value : undefined;
+}
+
 /** extracts m and n from a multisig script (asm), returns nothing if it is not a multisig script */
 export function parseMultisigScript(script: string): void | { m: number, n: number } {
   if (!script?.length) {
@@ -154,14 +173,10 @@ export function parseMultisigScript(script: string): void | { m: number, n: numb
   if (ops.length < 3 || ops.pop() !== 'OP_CHECKMULTISIG') {
     return;
   }
-  const opN = ops.pop();
-  if (!opN) {
+  const n = popScriptNumberOperand(ops);
+  if (n === undefined) {
     return;
   }
-  if (opN !== 'OP_0' && !opN.startsWith('OP_PUSHNUM_')) {
-    return;
-  }
-  const n = parseInt(opN.match(/[0-9]+/)?.[0] || '', 10);
   if (ops.length < n * 2 + 1) {
     return;
   }
@@ -174,14 +189,10 @@ export function parseMultisigScript(script: string): void | { m: number, n: numb
       return;
     }
   }
-  const opM = ops.pop();
-  if (!opM) {
+  const m = popScriptNumberOperand(ops);
+  if (m === undefined) {
     return;
   }
-  if (opM !== 'OP_0' && !opM.startsWith('OP_PUSHNUM_')) {
-    return;
-  }
-  const m = parseInt(opM.match(/[0-9]+/)?.[0] || '', 10);
 
   if (ops.length) {
     return;
